@@ -1,0 +1,9 @@
+{
+  "name": "visual-identity-rf-display",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CRT monochrome RF lab instrumentation display",
+  "scripts": {
+    "dev": "python3 -m http.server 4190"
+  }
+}
