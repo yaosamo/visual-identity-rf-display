@@ -4,6 +4,6 @@
   "private": true,
   "description": "CRT monochrome RF lab instrumentation display",
   "scripts": {
-    "dev": "python3 -m http.server 4190"
+    "dev": "python3 -m http.server 4190 --bind 127.0.0.1"
   }
 }

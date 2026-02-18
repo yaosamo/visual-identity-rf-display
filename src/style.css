@@ -99,6 +99,11 @@ body {
   filter: drop-shadow(0 0 2px rgba(108, 255, 179, 0.6)) drop-shadow(0 0 10px rgba(108, 255, 179, 0.45));
 }
 
+.trace.disabled {
+  opacity: 0.3;
+  filter: none;
+}
+
 .highlight-ring {
   stroke-width: 2;
   stroke-opacity: 0.9;
@@ -119,6 +124,17 @@ body {
 
 .grid-hover {
   stroke-opacity: 1 !important;
+}
+
+.sweep-dot {
+  fill: var(--phosphor-bright);
+  stroke: var(--phosphor-bright);
+  filter: drop-shadow(0 0 6px rgba(108, 255, 179, 0.6));
+}
+
+.sweep-line {
+  stroke-width: 1;
+  stroke-opacity: 0.5;
 }
 
 .top-status,
@@ -191,6 +207,14 @@ body {
   fill: var(--phosphor-bright);
 }
 
+.panel-action {
+  cursor: pointer;
+}
+
+.loading .status-marker {
+  animation: loading-marker 1.2s steps(2, end) infinite;
+}
+
 .crt-scanlines,
 .crt-vignette,
 .crt-noise {
@@ -246,6 +270,17 @@ body {
 }
 
 @keyframes blink-half {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.1%,
+  100% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes loading-marker {
   0%,
   50% {
     opacity: 1;

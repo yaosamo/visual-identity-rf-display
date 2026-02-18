@@ -1,6 +1,5 @@
 const NS = 'http://www.w3.org/2000/svg';
 
-const W = 960;
 const H = 720;
 const CHART_W = 720;
 const PANEL_W = 240;
@@ -100,7 +99,10 @@ function build() {
   top.innerHTML = '<span>D1:REFLECTION&nbsp;&nbsp;D2:OFF</span><span>SMITH&nbsp;&nbsp;1 U FS</span><span class="status-blink">C1</span>';
 
   const bottom = html('div', { class: 'bottom-status' });
-  bottom.innerHTML = '<span>START 100.000 MHz</span><span>STOP 900.000 MHz</span>';
+  const startText = html('span', {}, 'START 100.000 MHz');
+  const stopText = html('span', {}, 'STOP 900.000 MHz');
+  bottom.appendChild(startText);
+  bottom.appendChild(stopText);
 
   const display = html('div', { class: 'display' });
 
@@ -145,7 +147,6 @@ function build() {
       d: toPath(pts),
       class: i < 3 ? 'grid-major' : 'grid-minor'
     });
-    p.dataset.baseOpacity = i < 3 ? '0.7' : '0.4';
     gridGroup.appendChild(p);
     hoverables.push({ node: p, points: pts });
   });
@@ -158,7 +159,6 @@ function build() {
         d: toPath(pts),
         class: i < 2 ? 'grid-major' : 'grid-minor'
       });
-      p.dataset.baseOpacity = i < 2 ? '0.7' : '0.4';
       gridGroup.appendChild(p);
       hoverables.push({ node: p, points: pts });
     });
@@ -232,13 +232,30 @@ function build() {
     r: (R * 0.14).toFixed(1),
     class: 'highlight-ring'
   });
+
   const marker = el('g', { class: 'marker-cross status-marker' });
   marker.appendChild(el('line', { x1: -5, y1: 0, x2: 5, y2: 0 }));
   marker.appendChild(el('line', { x1: 0, y1: -5, x2: 0, y2: 5 }));
   marker.setAttribute('transform', `translate(${traceA[4].x.toFixed(1)} ${traceA[4].y.toFixed(1)})`);
 
+  const sweepLine = el('line', {
+    class: 'sweep-line',
+    x1: CENTER.x,
+    y1: CENTER.y,
+    x2: traceA[0].x.toFixed(1),
+    y2: traceA[0].y.toFixed(1)
+  });
+  const sweepDot = el('circle', {
+    class: 'sweep-dot',
+    cx: traceA[0].x.toFixed(1),
+    cy: traceA[0].y.toFixed(1),
+    r: 2
+  });
+
   traceGroup.appendChild(ring);
   traceGroup.appendChild(tracePath);
+  traceGroup.appendChild(sweepLine);
+  traceGroup.appendChild(sweepDot);
   traceGroup.appendChild(marker);
 
   const cursor = el('g', { class: 'cursor-cross' });
@@ -266,26 +283,27 @@ function build() {
 
   const panelGroup = el('g', { class: 'phosphor' });
   addText(panelGroup, { x: 12, y: 44 }, 'MEAS1: MKR1', 'panel-label');
-  addText(panelGroup, { x: 12, y: 84 }, '300.733 MHz', 'panel-large');
-  addText(panelGroup, { x: 12, y: 126 }, 'R  22.18 kOhm', 'panel-label');
-  addText(panelGroup, { x: 12, y: 150 }, 'C  112.65 pF', 'panel-label');
+  const freqReadout = addText(panelGroup, { x: 12, y: 84 }, '300.733 MHz', 'panel-large');
+  const rReadout = addText(panelGroup, { x: 12, y: 126 }, 'R  22.18 kOhm', 'panel-label');
+  const cReadout = addText(panelGroup, { x: 12, y: 150 }, 'C  112.65 pF', 'panel-label');
   addText(panelGroup, { x: 12, y: 174 }, 'L  0.000 nH', 'panel-label panel-dim');
 
-  const mkrRows = [
-    '1   300.733 MHz',
-    '2   445.000 MHz',
-    '3   511.204 MHz',
-    '4   648.022 MHz'
+  addText(panelGroup, { x: 12, y: 226 }, 'MARKERS', 'panel-label');
+  const markerRows = [
+    addText(panelGroup, { x: 12, y: 250 }, '1   300.733 MHz', 'panel-label'),
+    addText(panelGroup, { x: 12, y: 274 }, '2   445.000 MHz', 'panel-label'),
+    addText(panelGroup, { x: 12, y: 298 }, '3   511.204 MHz', 'panel-label'),
+    addText(panelGroup, { x: 12, y: 322 }, '4   648.022 MHz', 'panel-label')
   ];
 
-  addText(panelGroup, { x: 12, y: 226 }, 'MARKERS', 'panel-label');
-  mkrRows.forEach((r, i) => addText(panelGroup, { x: 12, y: 250 + i * 24 }, r, 'panel-label'));
+  const actionNodes = {
+    more: addText(panelGroup, { x: 12, y: 382, tabindex: 0 }, 'MORE MARKERS', 'panel-label panel-action'),
+    off: addText(panelGroup, { x: 12, y: 406, tabindex: 0 }, 'ALL OFF', 'panel-label panel-action'),
+    functions: addText(panelGroup, { x: 12, y: 430, tabindex: 0 }, 'MARKER FUNCTIONS', 'panel-label panel-action'),
+    search: addText(panelGroup, { x: 12, y: 454, tabindex: 0 }, 'MARKER SEARCH', 'panel-label panel-action')
+  };
 
-  const actions = ['MORE MARKERS', 'ALL OFF', 'MARKER FUNCTIONS', 'MARKER SEARCH'];
-  actions.forEach((r, i) => {
-    const t = addText(panelGroup, { x: 12, y: 382 + i * 24, tabindex: 0 }, r, 'panel-label focusable');
-    t.setAttribute('data-focusable', '1');
-  });
+  Object.values(actionNodes).forEach((n) => n.setAttribute('data-focusable', '1'));
 
   const disabled = addText(panelGroup, { x: 12, y: 500 }, 'D2: OFF', 'panel-label panel-disabled');
   disabled.setAttribute('aria-disabled', 'true');
@@ -308,8 +326,12 @@ function build() {
 
   let hoverNode = null;
   let active = false;
+  let disabledTrace = false;
   let errorMode = false;
   let jitterTimer = null;
+  let sweepT = 0;
+  let tracePoints = traceA.map((p) => ({ ...p }));
+  let frameId = 0;
 
   function setFocusBox(node) {
     const b = node.getBBox();
@@ -370,12 +392,12 @@ function build() {
 
     function tick(ts) {
       const p = Math.min(1, (ts - t0) / dur);
-      const pts = fromPts.map((a, i) => ({
+      tracePoints = fromPts.map((a, i) => ({
         x: a.x + (toPts[i].x - a.x) * p,
         y: a.y + (toPts[i].y - a.y) * p
       }));
-      tracePath.setAttribute('d', toPath(pts));
-      const m = pts[4];
+      tracePath.setAttribute('d', toPath(tracePoints));
+      const m = tracePoints[4];
       marker.setAttribute('transform', `translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})`);
       if (p < 1) requestAnimationFrame(tick);
     }
@@ -383,11 +405,24 @@ function build() {
     requestAnimationFrame(tick);
   }
 
-  chartSvg.addEventListener('click', () => {
-    active = !active;
-    tracePath.classList.toggle('active', active);
-    animateTrace(active ? traceA : traceB, active ? traceB : traceA);
-  });
+  function updateReadouts() {
+    const baseF = active ? 301.244 : 300.733;
+    const freq = baseF + (Math.random() - 0.5) * 0.05;
+    const r = 22.18 + (Math.random() - 0.5) * 0.7;
+    const c = 112.65 + (Math.random() - 0.5) * 0.9;
+
+    freqReadout.textContent = `${freq.toFixed(3)} MHz`;
+    rReadout.textContent = `R  ${r.toFixed(2).padStart(5, ' ')} kOhm`;
+    cReadout.textContent = `C  ${c.toFixed(2).padStart(6, ' ')} pF`;
+
+    markerRows.forEach((row, i) => {
+      const offset = 120 + i * 87 + (Math.random() - 0.5) * 0.4;
+      row.textContent = `${i + 1}   ${offset.toFixed(3)} MHz`;
+    });
+
+    startText.textContent = `START ${(99.98 + Math.random() * 0.04).toFixed(3)} MHz`;
+    stopText.textContent = `STOP ${(899.98 + Math.random() * 0.04).toFixed(3)} MHz`;
+  }
 
   function setErrorMode(on) {
     errorMode = on;
@@ -406,10 +441,81 @@ function build() {
     }
   }
 
+  function setLoading(ms = 2400) {
+    shell.classList.add('loading');
+    setTimeout(() => shell.classList.remove('loading'), ms);
+  }
+
+  function setTraceDisabled(on) {
+    disabledTrace = on;
+    tracePath.classList.toggle('disabled', on);
+    sweepDot.setAttribute('opacity', on ? '0.3' : '1');
+    sweepLine.setAttribute('opacity', on ? '0.2' : '1');
+  }
+
+  function setActiveTrace(on) {
+    active = on;
+    tracePath.classList.toggle('active', on);
+    animateTrace(on ? traceA : traceB, on ? traceB : traceA);
+  }
+
+  function sweepTick(ts) {
+    sweepT = (ts * 0.00009) % 1;
+    const length = tracePath.getTotalLength();
+    const point = tracePath.getPointAtLength(length * sweepT);
+
+    sweepDot.setAttribute('cx', point.x.toFixed(1));
+    sweepDot.setAttribute('cy', point.y.toFixed(1));
+    sweepDot.setAttribute('r', (2 + (active ? 1.4 : 0.8) * Math.abs(Math.sin(ts * 0.003))).toFixed(2));
+
+    sweepLine.setAttribute('x2', point.x.toFixed(1));
+    sweepLine.setAttribute('y2', point.y.toFixed(1));
+
+    const ringPulse = 0.84 + Math.abs(Math.sin(ts * 0.0012)) * 0.16;
+    ring.setAttribute('opacity', ringPulse.toFixed(3));
+
+    frameId = requestAnimationFrame(sweepTick);
+  }
+
+  chartSvg.addEventListener('click', () => {
+    setActiveTrace(!active);
+  });
+
+  function bindAction(node, fn) {
+    node.addEventListener('click', fn);
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fn();
+      }
+    });
+  }
+
+  bindAction(actionNodes.more, () => setLoading());
+  bindAction(actionNodes.off, () => setTraceDisabled(!disabledTrace));
+  bindAction(actionNodes.functions, () => setActiveTrace(!active));
+  bindAction(actionNodes.search, () => {
+    const index = Math.floor(Math.random() * tracePoints.length);
+    const p = tracePoints[index];
+    marker.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    setLoading(800);
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'e') {
-      setErrorMode(!errorMode);
-    }
+    if (e.key.toLowerCase() === 'e') setErrorMode(!errorMode);
+    if (e.key.toLowerCase() === 'm') setLoading();
+    if (e.key.toLowerCase() === 'o') setTraceDisabled(!disabledTrace);
+    if (e.key.toLowerCase() === 'f') setActiveTrace(!active);
+  });
+
+  const readoutTimer = setInterval(updateReadouts, 900);
+  updateReadouts();
+  frameId = requestAnimationFrame(sweepTick);
+
+  window.addEventListener('beforeunload', () => {
+    cancelAnimationFrame(frameId);
+    clearInterval(readoutTimer);
+    if (jitterTimer) clearInterval(jitterTimer);
   });
 }
 
